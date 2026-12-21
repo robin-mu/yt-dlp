@@ -1,7 +1,7 @@
 import re
 
-from .common import InfoExtractor
-from ..utils import int_or_none, str_or_none, traverse_obj
+from yt_dlp.extractor.common import InfoExtractor
+from yt_dlp.utils import int_or_none, str_or_none, traverse_obj
 
 
 class MozarteumIE(InfoExtractor):
@@ -61,7 +61,8 @@ class MozarteumIE(InfoExtractor):
                 'genres': ['Vocal Music (Quartet)'],
             },
             'playlist_count': 2,
-        }, {
+        },
+        {
             'url': 'https://kv.mozarteum.at/en/work/eine-kleine-nachtmusik-6049',
             'info_dict': {
                 'id': '6049',
@@ -80,7 +81,8 @@ class MozarteumIE(InfoExtractor):
                     },
                 },
             },
-        }, {
+        },
+        {
             'url': 'https://kv.mozarteum.at/en/work/eine-kleine-nachtmusik-6049',
             'md5': '88e4723c1c631a88adc627d09223b207',
             'info_dict': {
@@ -204,7 +206,7 @@ class MozarteumIE(InfoExtractor):
 
         return title
 
-    def _process_entry_info(self, entry_info: dict, parent_id: int | None = None, lang: str=''):
+    def _process_entry_info(self, entry_info: dict, parent_id: int | None = None, lang: str = ''):
         filename = traverse_obj(entry_info, ('audio', 'filename', {str_or_none}))
         if filename is None:  # Some works/workparts have no audio available
             return None
@@ -232,20 +234,25 @@ class MozarteumIE(InfoExtractor):
             'id': traverse_obj(entry_info, ('work_id', {str_or_none})),
             'url': f'https://dme.mozarteum.at/DME/objs/audiorecs/{filename}',
             'title': title,
-            'alt_title': traverse_obj(entry_info, (
-                'nicknames',
-                'alias',
-                ('lang', 'new_kv'),
-                any,
-                (lang.upper(), 'EN', 'DE'),
-                any,
-                {str_or_none},
-            )),
+            'alt_title': traverse_obj(
+                entry_info,
+                (
+                    'nicknames',
+                    'alias',
+                    ('lang', 'new_kv'),
+                    any,
+                    (lang.upper(), 'EN', 'DE'),
+                    any,
+                    {str_or_none},
+                ),
+            ),
             'track': title,
             **kwargs,
         }
 
-    def _flatten_work(self, work_info: dict, parent_id: int | None = None, no_playlist: bool=False, lang: str = '') -> list:
+    def _flatten_work(
+        self, work_info: dict, parent_id: int | None = None, no_playlist: bool = False, lang: str = '',
+    ) -> list:
         work_id = traverse_obj(work_info, 'work_id', {int})
 
         entries = []
@@ -254,7 +261,8 @@ class MozarteumIE(InfoExtractor):
 
         for child_id in traverse_obj(work_info, ('has_parts', ..., 'work_id', {int})):
             child_info = self._download_json(
-                f'https://dme.mozarteum.at/digital-editions/api/work-info/{child_id}', child_id,
+                f'https://dme.mozarteum.at/digital-editions/api/work-info/{child_id}',
+                child_id,
             )
 
             if not seen_parent_url:
@@ -302,14 +310,17 @@ class MozarteumIE(InfoExtractor):
                 'id': str(work_id),
                 'display_id': str_or_none(work_display_id),
                 'title': self._get_title(work_info, lang=lang),
-                'alt_title': traverse_obj(work_info, (
-                    'nicknames',
-                    'alias',
-                    'lang',
-                    (lang.upper(), 'EN', 'DE'),
-                    any,
-                    {str_or_none},
-                )),
+                'alt_title': traverse_obj(
+                    work_info,
+                    (
+                        'nicknames',
+                        'alias',
+                        'lang',
+                        (lang.upper(), 'EN', 'DE'),
+                        any,
+                        {str_or_none},
+                    ),
+                ),
                 'entries': entries,
                 **self._get_persons(work_info),
             }
